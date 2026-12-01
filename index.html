@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>중고책 마진 계산기 · 판매가·매입가 계산</title>
-<meta name="description" content="알라딘 중고 판매 수수료 10%, 지정택배·반값택배 단가, 포장비까지 빼고 실제 순수익과 마진율을 계산합니다. 경쟁가 시뮬레이션과 매입 적정가 역산 기능 포함.">
+<title>중고책 마진 계산기 · 정산 예상액 계산</title>
+<meta name="description" content="알라딘 중고 판매 수수료 10%, 지정택배·반값택배 단가, 택배사 직접 계약 단가(2,990원 등)와 배송 차익, 포장비까지 빼고 정산 예상액(수수료·포장비 차감)과 마진율을 계산합니다. 노동·반품 비용은 별도입니다. 경쟁가 시뮬레이션과 매입 적정가 역산 포함.">
 <style>
   :root{
     --ink:#0f172a;
@@ -158,6 +158,11 @@
   .net .w{font-size:15px;color:#a9c2bb;font-weight:700}
   .result.neg .net b{color:#fb7185}
   .net-sub{font-size:13px;color:#a9bcc9;margin:0 0 14px}
+  .gapbox{margin:10px 0 0;padding:9px 11px;border-radius:10px;font-size:12.5px;line-height:1.5;
+    background:rgba(16,185,129,.16);border:1px solid rgba(16,185,129,.38);color:#d9f7ef}
+  .gapbox b{color:#5eead4;font-size:14px;font-variant-numeric:tabular-nums}
+  .gapbox em{font-style:normal;color:#9fd8c9;font-size:11.5px;display:block;margin-top:1px}
+  .gapbox[hidden]{display:none}
   .kpis{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:14px}
   .kpi{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.09);border-radius:11px;padding:9px 10px;min-width:0}
   .kpi span{display:block;font-size:11px;color:#9db1bf;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -169,6 +174,7 @@
   .brk li em{font-style:normal;color:#8fa6b5;font-size:12px;margin-left:6px}
   .brk li b{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;white-space:nowrap}
   .brk li.minus b{color:#fda4af}
+  .brk li.plus b{color:#5eead4}
   .brk li.total{border-top:1px dashed rgba(255,255,255,.14);margin-top:5px;padding-top:8px;font-size:14px}
   .brk li.total b{color:#5eead4;font-size:15px}
   .result.neg .brk li.total b{color:#fb7185}
@@ -280,11 +286,12 @@
   <div class="wrap">
     <div class="brand"><i></i>중고책 판매 실전 도구</div>
     <h1>중고책 <span>마진 계산기</span></h1>
-    <p class="sub">수수료 10%, 택배비, 에어캡 봉투값까지 빼고 <b>손에 남는 돈</b>을 계산합니다. 경쟁가를 낮췄을 때와, 얼마까지 사도 남는지도 같이 나옵니다.</p>
+    <p class="sub">수수료 10%와 에어캡 봉투값까지 빼고 <b>정산 예상액</b>을 계산합니다. 노동시간·반품·미판매 재고는 여기에 들어가지 않아, 그 셋은 따로 보셔야 합니다.</p>
     <div class="stats">
       <div class="stat">알라딘 판매 수수료 <b>10%</b></div>
       <div class="stat">지정택배 <b>3,500원</b></div>
       <div class="stat">GS반값택배 <b>2,400원</b></div>
+      <div class="stat">택배사 직접 계약 <b>2,990원~</b> <em>차익 +510원</em></div>
       <div class="stat">포장 <em>에어캡 안전봉투</em></div>
     </div>
   </div>
@@ -292,11 +299,11 @@
 
 <main class="wrap">
 
-  <!-- ══ 1. 순수익 계산기 ══ -->
+  <!-- ══ 1. 정산 예상액 계산기 ══ -->
   <section id="calc">
     <div class="sec-head">
-      <h2><span class="num">1</span>순수익·마진 계산</h2>
-      <p>책 한 권을 팔면 실제로 얼마가 남는지</p>
+      <h2><span class="num">1</span>정산 예상액 계산</h2>
+      <p>수수료·포장비를 빼면 얼마가 남는지</p>
     </div>
 
     <div class="calc-grid">
@@ -334,12 +341,25 @@
           <div class="label"><span>배송 방식</span><span class="tip" id="shipTip">알라딘 지정택배</span></div>
           <select id="shipSel" aria-label="배송 방식">
             <option value="aladin-courier">알라딘 지정택배 · 3,500원 (구매자 결제)</option>
+            <option value="contract">택배사 직접 계약 · 2,990원 (단가 입력)</option>
             <option value="aladin-half">알라딘 GS반값택배 · 2,400원 (구매자 결제)</option>
-            <option value="cvs-half">편의점 반값택배 직접 · 1,800원~</option>
-            <option value="general">일반택배 직접 · 4,000원</option>
+            <option value="cvs-half">GS25 반값택배 직접 · 1,900원~</option>
+            <option value="general">GS25 일반택배 직접 · 4,500원~</option>
             <option value="direct">직거래·직접 전달 · 0원</option>
           </select>
           <span class="hint" id="shipHint">박스당 고정, 구매자가 결제하고 내 정산에서는 빠지지 않습니다</span>
+        </div>
+
+        <div class="field" id="courierField" hidden>
+          <div class="label"><span>택배 계약 단가</span><span class="tip">택배사와 계약한 건당 요금</span></div>
+          <div class="money"><input type="text" class="num" id="courierCost" inputmode="numeric" autocomplete="off" value="2,990"><span class="unit">원</span></div>
+          <div class="chips" id="courierChips">
+            <button type="button" class="chip" data-cost="2500">2,500원</button>
+            <button type="button" class="chip" data-cost="2990" aria-pressed="true">2,990원</button>
+            <button type="button" class="chip" data-cost="3200">3,200원</button>
+            <button type="button" class="chip" data-cost="3500">3,500원</button>
+          </div>
+          <span class="hint">구매자에게 받는 3,500원과 계약 단가의 차이가 배송 차익입니다. 계약 전에는 지정택배를 쓰세요.</span>
         </div>
 
         <div class="field">
@@ -354,12 +374,12 @@
 
         <div class="row2">
           <div class="field">
-            <div class="label"><span>포장비</span><span class="tip">봉투 1장</span></div>
-            <div class="money"><input type="text" class="num" id="packCost" inputmode="numeric" autocomplete="off" value="150"><span class="unit">원</span></div>
+            <div class="label"><span>포장비</span><span class="tip">봉투 1장(실측 142원)</span></div>
+            <div class="money"><input type="text" class="num" id="packCost" inputmode="numeric" autocomplete="off" value="142"><span class="unit">원</span></div>
             <div class="chips" id="packChips">
               <button type="button" class="chip" data-pack="0">0원</button>
               <button type="button" class="chip" data-pack="100">100원</button>
-              <button type="button" class="chip" data-pack="150" aria-pressed="true">150원</button>
+              <button type="button" class="chip" data-pack="142" aria-pressed="true">142원</button>
               <button type="button" class="chip" data-pack="250">250원</button>
             </div>
           </div>
@@ -379,9 +399,9 @@
       <!-- 결과 -->
       <div class="result-col">
         <div class="result" id="resultCard">
-          <div class="cap">내 순수익</div>
+          <div class="cap">정산 예상액</div>
           <div class="net"><b id="netVal">0</b><span class="w">원</span></div>
-          <p class="net-sub" id="netSub">수수료·배송비·포장비를 모두 뺀 금액</p>
+          <p class="net-sub" id="netSub">수수료·포장비 차감 · 노동·반품 비용 별도</p>
 
           <div class="kpis">
             <div class="kpi good" id="kpiMargin"><span>마진율</span><b>0%</b></div>
@@ -391,13 +411,16 @@
 
           <ul class="brk" id="brk" style="list-style:none;margin:0;padding:11px 0 0">
             <li><span>판매가</span><b id="brkSell">0원</b></li>
+            <li class="plus" id="brkBuyerShipRow"><span>구매자 배송비</span><b id="brkBuyerShip">0원</b></li>
             <li class="minus"><span>판매 수수료 <em id="brkFeeRate">10%</em></span><b id="brkFee">-0원</b></li>
-            <li class="minus" id="brkShipRow"><span>배송비</span><b id="brkShip">-0원</b></li>
+            <li class="minus" id="brkShipRow"><span>내 택배비</span><b id="brkShip">-0원</b></li>
             <li class="minus"><span>포장비</span><b id="brkPack">-0원</b></li>
             <li class="minus" id="brkOtherRow"><span>기타 비용</span><b id="brkOther">-0원</b></li>
             <li class="minus" id="brkBuyRow"><span>매입가</span><b id="brkBuy">-0원</b></li>
-            <li class="total"><span>순수익</span><b id="brkNet">0원</b></li>
+            <li class="total"><span>정산 예상액 <em>수수료·포장비 차감</em></span><b id="brkNet">0원</b></li>
           </ul>
+
+          <div class="gapbox" id="gapBox" hidden><b id="gapVal">+0원</b> 배송 차익<em id="gapNote"></em></div>
 
           <div class="warn" id="warnLoss" hidden><span>⚠</span><span id="warnLossText">이 가격이면 파는 만큼 손해입니다.</span></div>
           <div class="warn amber" id="warnList" hidden><span>!</span><span id="warnListText"></span></div>
@@ -405,10 +428,10 @@
 
         <div class="card" style="margin-top:14px;padding:16px 18px">
           <div class="comp" style="margin:0">
-            <h3>경쟁가 시뮬레이션 <em>같은 조건에서 가격만 낮추면</em></h3>
+            <h3>경쟁가 시뮬레이션 <em>가격만 낮추면 정산 예상액이 얼마나 줄어드나</em></h3>
             <table class="tbl" id="compTable">
               <thead>
-                <tr><th>판매가</th><th>순수익</th><th>마진율</th><th>차이</th></tr>
+                <tr><th>판매가</th><th>정산 예상액</th><th>마진율</th><th>차이</th></tr>
               </thead>
               <tbody></tbody>
             </table>
@@ -434,7 +457,7 @@
             <span class="hint">알라딘 시세에서 최저가권을 기준으로</span>
           </div>
           <div class="field">
-            <div class="label"><span>목표 순수익</span><span class="tip">한 권당</span></div>
+            <div class="label"><span>목표 정산 예상액</span><span class="tip">한 권당</span></div>
             <div class="money"><input type="text" class="num" id="rTarget" inputmode="numeric" autocomplete="off" value="3,000"><span class="unit">원</span></div>
             <div class="chips grid" id="targetChips">
               <button type="button" class="chip" data-target="1000">1,000원</button>
@@ -458,9 +481,10 @@
             <div class="label"><span>배송 방식</span></div>
             <select id="rShip" aria-label="역산 배송 방식">
               <option value="3500">알라딘 지정택배 · 3,500원</option>
+              <option value="contract">택배사 직접 계약 · 2,990원 (구매자 3,500원)</option>
               <option value="2400">GS반값택배 · 2,400원</option>
-              <option value="1800">편의점 반값택배 · 1,800원</option>
-              <option value="4000">일반택배 · 4,000원</option>
+              <option value="1900">GS25 반값택배 · 1,900원</option>
+              <option value="4500">GS25 일반택배 · 4,500원</option>
               <option value="0">직거래 · 0원</option>
             </select>
           </div>
@@ -469,7 +493,7 @@
         <div class="row2">
           <div class="field">
             <div class="label"><span>포장비</span></div>
-            <div class="money"><input type="text" class="num" id="rPack" inputmode="numeric" autocomplete="off" value="150"><span class="unit">원</span></div>
+            <div class="money"><input type="text" class="num" id="rPack" inputmode="numeric" autocomplete="off" value="142"><span class="unit">원</span></div>
           </div>
           <div class="field">
             <div class="label"><span>배송비 부담</span></div>
@@ -489,10 +513,10 @@
       <div class="rev-out" id="revOut">
         <div class="cap">최대 매입가</div>
         <div class="maxbuy"><b id="maxBuyVal">0</b><span class="w">원</span></div>
-        <p id="maxBuySub">이 가격까지 주고 사도 목표 순수익이 남습니다</p>
+        <p id="maxBuySub">이 가격까지 주고 사도 목표 정산 예상액이 남습니다</p>
         <div class="rev-tbl">
           <table class="tbl">
-            <thead><tr><th>목표 순수익</th><th>최대 매입가</th></tr></thead>
+            <thead><tr><th>목표 정산 예상액</th><th>최대 매입가</th></tr></thead>
             <tbody id="targetTable"></tbody>
           </table>
         </div>
@@ -578,9 +602,13 @@
   </section>
 
   <footer>
-    <p><b>계산 기준</b> · 알라딘 '회원에게 팔기' 판매 수수료는 <b>판매가의 10%</b>, 알라딘 지정택배·지정편의점 택배비는 <b>박스당 3,500원</b>, 알라딘 GS반값택배는 <b>2,400원</b>(2025년 4월 1일 인상 공지 기준). 편의점 반값택배는 GS25 1,900원·CU 1,800원(500g 이하, 2025년 4월 기준), 일반택배는 4,000원, 우체국 방문접수는 5,000원(5kg 이하)입니다. 번개장터 일반 판매자 수수료는 6%(2025년 9월 17일부터), 당근 직거래는 판매자 수수료 0원(안심결제 수수료는 구매자 부담)입니다.</p>
-    <p><b>요금은 바뀝니다.</b> 실제 등록·발송 전에 알라딘 판매자 매니저와 편의점 택배 요금표를 한 번 더 확인하세요. 이 계산기는 입력한 값을 계산해 보여 줄 뿐, 특정 상품의 판매를 권하지 않습니다.</p>
-    <p class="src">출처: aladin.co.kr/shop/usedshop/wc2c_guide.aspx · blog.aladin.co.kr/cscenter/16349354(2025.4.1 택배 이용료 인상) · koreapost.go.kr 소포요금 · 2026-12-01 확인</p>
+    <p><b>계산 기준 (2026년 12월 1일 확인)</b> · 알라딘 '회원에게 팔기' 판매 수수료는 <b>판매총액의 10%</b>(10원 단위 내림)이고, 정산금은 수수료를 뺀 금액에 구매자가 낸 배송비를 더해 예치금으로 지급됩니다. 2026년 11월 20일~12월 1일 정산 22건의 실제 배송료는 <b>건당 3,500원</b>, 차감 배송료는 0원이었습니다(알라딘 판매자 매니저 &gt; 정산조회).</p>
+    <p><b>안내문과 화면이 다릅니다.</b> 알라딘 「회원에게 중고 팔기」 안내는 지정택배·지정 편의점 이용료를 '건당 3,300원'으로 적고 있으나, 위 정산 내역은 3,500원이었습니다. 내 계정에 적용된 금액은 정산조회 화면과 판매자 등록정보에서 확인하세요. 알라딘 지정 GS반값택배는 2,400원입니다(알라딘 반값택배 안내).</p>
+    <p><b>직접 접수하는 택배</b> · GS25 반값택배 1,900원(500g 이하) / 2,300원(1kg 이하) / 2,700원(5kg 이하, 이상 내륙↔내륙), 5kg·세 변 합 80cm·물품가액 50만원 이하. CU 알뜰택배 1,800 / 2,100 / 2,700원, 세 변 합 100cm. GS25 일반택배 1kg 이하 4,500원(동일권)·5,000원(타권), 5kg 이하 5,700·6,200원. 우체국 창구 등기소포 3~5kg 4,500원, 방문접수 5kg 5,000원. 번개장터 수수료 6%, 당근 직거래 수수료 0원.</p>
+    <p><b>택배사 직접 계약</b> · 구매자가 낸 3,500원과 택배사 계약 단가(저자 사례 건당 2,990원)의 차액이 배송 차익으로 남습니다. 22건이면 11,220원입니다. 계약 단가는 지역·물량·품목에 따라 다르고 물량이 쌓여야 계약이 되므로, 소량 단계에서는 지정택배·편의점택배가 현실적입니다. 계약 전에는 이 차익이 0원입니다.</p>
+    <p><b>이 계산기가 빼지 않는 것</b> · 촬영·등록·포장·이동에 드는 <b>노동시간</b>, 반품 1건당 왕복 배송비(7,000원 안팎), 팔리지 않은 재고의 보관·폐기 비용. 이 셋까지 넣은 실질 손익은 전자책 「책장이 재고다」 1-3에서 따로 계산합니다.</p>
+    <p><b>요금은 바뀝니다.</b> 발송 전에 알라딘 판매자 매니저와 각 택배사 요금표를 한 번 더 확인하세요. 이 계산기는 입력한 값을 계산해 보여 줄 뿐, 특정 상품의 판매를 권하지 않으며 수익을 보장하지 않습니다.</p>
+    <p class="src">출처: aladin.co.kr/shop/usedshop/wc2c_guide.aspx · aladin.co.kr 반값택배 안내 · aladin 판매자 매니저 정산조회(2026-12-01) · gspostbox.com 반값택배·국내택배 운임 · CU 편의점택배(CUPost) 알뜰택배 안내 · koreapost.go.kr 소포 요금안내 — 모두 2026-12-01 확인</p>
   </footer>
 </main>
 
@@ -595,11 +623,12 @@
   };
 
   var SHIP = {
-    "aladin-courier": { label:"알라딘 지정택배", cost:3500, buyerPays:true,  hint:"박스당 고정 3,500원, 구매자가 결제하고 내 정산에서는 빠지지 않습니다" },
-    "aladin-half":    { label:"알라딘 GS반값택배", cost:2400, buyerPays:true, hint:"2,400원, 구매자가 GS25에서 받습니다(세 변 합 80cm·5kg 이내)" },
-    "cvs-half":       { label:"편의점 반값택배", cost:1800, buyerPays:false, hint:"내가 접수하면 500g 이하 1,800원(CU)·1,900원(GS25)을 내가 냅니다" },
-    "general":        { label:"일반택배", cost:4000, buyerPays:false, hint:"편의점 일반택배 500g 3,900원~, 내가 결제합니다" },
-    "direct":         { label:"직거래", cost:0, buyerPays:false, hint:"동네 직거래는 배송비·수수료가 없습니다" }
+    "aladin-courier": { label:"알라딘 지정택배", buyerFee:3500, myCost:3500, buyerPays:true,  disp:"3,500원", hint:"구매자 결제 3,500원이 지급액에 함께 들어왔다가 그대로 택배비로 나갑니다(2026-12-01 정산 22건 기준)" },
+    "contract":       { label:"택배사 직접 계약", buyerFee:3500, buyerPays:true, editable:true, disp:"2,990원~ (단가 입력)", hint:"구매자 결제 3,500원에서 계약 단가를 뺀 차액이 배송 차익으로 내 몫에 남습니다. 계약 단가는 지역·물량·품목에 따라 다릅니다" },
+    "aladin-half":    { label:"알라딘 GS반값택배", buyerFee:2400, myCost:2400, buyerPays:true,  disp:"2,400원", hint:"알라딘 안내 기준 2,400원, 구매자가 GS25에서 수령(5kg·세 변 80cm 이내)" },
+    "cvs-half":       { label:"GS25 반값택배", buyerFee:0, myCost:1900, buyerPays:false, disp:"1,900원~", hint:"내가 접수합니다. 500g 이하 1,900원, 1kg 이하 2,300원, 5kg 이하 2,700원(동일권). 5kg·세 변 80cm 이내" },
+    "general":        { label:"GS25 일반택배", buyerFee:0, myCost:4500, buyerPays:false, disp:"4,500원~", hint:"내가 결제합니다. 1kg 이하 동일권 4,500원·타권 5,000원, 5kg 이하 5,700·6,200원" },
+    "direct":         { label:"직거래", buyerFee:0, myCost:0, buyerPays:false, disp:"0원", hint:"동네 직거래는 배송비·수수료가 없습니다" }
   };
 
   var state = {
@@ -640,18 +669,36 @@
   }
   function pct(n){ return (isFinite(n) ? n.toFixed(1) : "0.0") + "%"; }
 
-  /* ── 계산 본체 ── */
+  /* 배송 방식의 실제 금액: 구매자가 내는 배송비와 내가 내는 택배비를 나눠 본다 */
+  function shipInfo(key){
+    var s = SHIP[key] || SHIP["aladin-courier"];
+    return {
+      label: s.label,
+      buyerFee: s.buyerFee || 0,
+      myCost: s.editable ? num("courierCost") : (s.myCost || 0),
+      buyerPays: !!s.buyerPays,
+      editable: !!s.editable,
+      disp: s.disp || "",
+      hint: s.hint || ""
+    };
+  }
+
+  /* ── 계산 본체 ──
+     정산 예상액 = 판매가 + 구매자 배송비 − 수수료 − 내 택배비 − 포장비 − 기타 − 매입가
+     지정택배는 구매자 배송비와 내 택배비가 3,500원으로 같아 차익이 0원이고,
+     택배사와 직접 계약하면 계약 단가와의 차액이 배송 차익으로 남는다. */
   function compute(o){
     var fee = Math.round(o.sell * o.rate);
-    var ship = (o.burden === "seller") ? o.shipCost : 0;
-    var net = o.sell - fee - ship - o.pack - o.other - o.buy;
+    var buyerShip = (o.burden === "buyer") ? o.buyerFee : 0;
+    var net = o.sell + buyerShip - fee - o.myCost - o.pack - o.other - o.buy;
     var margin = o.sell > 0 ? (net / o.sell) * 100 : 0;
     var roi = o.buy > 0 ? (net / o.buy) * 100 : null;
-    return { fee:fee, ship:ship, net:net, margin:margin, roi:roi,
-             buyerTotal:o.sell + (o.burden === "buyer" ? o.shipCost : 0) };
+    return { fee:fee, buyerShip:buyerShip, net:net, margin:margin, roi:roi,
+             buyerTotal:o.sell + buyerShip, gap: buyerShip - o.myCost };
   }
 
   function readMain(){
+    var s = shipInfo(state.ship);
     return {
       list: num("listPrice"),
       buy: num("buyCost"),
@@ -659,7 +706,8 @@
       pack: num("packCost"),
       other: num("otherCost"),
       rate: CHANNELS[state.channel].fee,
-      shipCost: SHIP[state.ship].cost,
+      buyerFee: s.buyerFee,
+      myCost: s.myCost,
       burden: state.burden
     };
   }
@@ -689,11 +737,12 @@
     var idle = o.sell === 0;
     $("netVal").textContent = idle ? "0" : won(r.net);
     $("resultCard").className = "result" + (!idle && r.net < 0 ? " neg" : "");
-    var sub = "수수료·배송비·포장비를 모두 뺀 금액";
+    var sub = "수수료·포장비 차감 · 노동·반품 비용 별도";
     if (idle) sub = "판매가를 입력하면 바로 계산됩니다";
     else if (r.net < 0) sub = "파는 만큼 손해입니다 — 판매가를 올리거나 배송비를 넘기세요";
-    else if (r.margin < 15) sub = "마진이 얇습니다. 포장비와 배송 방식을 다시 보세요";
-    else if (r.margin >= 40) sub = "좋은 마진입니다. 이 조건이면 반복 판매가 됩니다";
+    else if (r.margin < 15) sub = "정산 예상액이 얇습니다. 포장비와 배송 방식을 다시 보세요";
+    else if (r.margin >= 40) sub = "수수료·포장비를 빼고도 이만큼 남습니다. 다만 노동시간은 따로 계산하세요";
+    if (!idle && r.gap > 0) sub += " · 배송 차익 " + won(r.gap) + "원 포함";
     $("netSub").textContent = sub;
 
     var kM = $("kpiMargin");
@@ -709,21 +758,28 @@
     /* 내역 */
     $("brkSell").textContent = won(o.sell) + "원";
     $("brkFeeRate").textContent = Math.round(o.rate * 100) + "%";
-    $("brkFee").textContent = "-" + won(r.fee) + "원";
-    $("brkShip").textContent = "-" + won(r.ship) + "원";
-    $("brkShipRow").style.opacity = (o.burden === "buyer" || o.shipCost === 0) ? ".45" : "1";
-    $("brkShipRow").querySelector("span:first-child").firstChild.textContent = (o.burden === "buyer") ? "배송비 (구매자 부담) " : "배송비 ";
-    $("brkPack").textContent = "-" + won(o.pack) + "원";
-    $("brkOther").textContent = "-" + won(o.other) + "원";
+    $("brkFee").textContent = r.fee === 0 ? "0원" : "-" + won(r.fee) + "원";
+    $("brkBuyerShip").textContent = r.buyerShip === 0 ? "0원" : "+" + won(r.buyerShip) + "원";
+    $("brkBuyerShipRow").style.opacity = r.buyerShip === 0 ? ".45" : "1";
+    $("brkShip").textContent = o.myCost === 0 ? "0원" : "-" + won(o.myCost) + "원";
+    $("brkShipRow").style.opacity = o.myCost === 0 ? ".45" : "1";
+    $("brkShipRow").querySelector("span").textContent = (state.ship === "contract") ? "내 택배비 (계약 단가)" : "내 택배비";
+    $("gapBox").hidden = !(r.gap > 0);
+    if (r.gap > 0){
+      $("gapVal").textContent = "+" + won(r.gap) + "원";
+      $("gapNote").textContent = "구매자 배송비 " + won(r.buyerShip) + "원 − 내 택배비 " + won(o.myCost) + "원";
+    }
+    $("brkPack").textContent = o.pack === 0 ? "0원" : "-" + won(o.pack) + "원";
+    $("brkOther").textContent = o.other === 0 ? "0원" : "-" + won(o.other) + "원";
     $("brkOtherRow").style.opacity = o.other === 0 ? ".45" : "1";
-    $("brkBuy").textContent = "-" + won(o.buy) + "원";
+    $("brkBuy").textContent = o.buy === 0 ? "0원" : "-" + won(o.buy) + "원";
     $("brkBuyRow").style.opacity = o.buy === 0 ? ".45" : "1";
     $("brkNet").textContent = won(r.net) + "원";
 
     $("warnLoss").hidden = idle || r.net >= 0;
     if (!idle && r.net < 0){
       /* 손익분기 판매가: 수수료까지 감안해 다시 계산한다 */
-      var needSell = Math.ceil(((o.buy + o.pack + o.other + r.ship) / (1 - o.rate)) / 100) * 100;
+      var needSell = Math.ceil(((o.buy + o.pack + o.other + o.myCost - r.buyerShip) / (1 - o.rate)) / 100) * 100;
       $("warnLossText").textContent = "이 조건에서는 " + won(Math.abs(r.net)) + "원 손해입니다. 판매가를 " + won(needSell) + "원 이상으로 올리거나, 배송비를 구매자에게 넘기세요.";
     }
 
@@ -759,28 +815,32 @@
   function renderReverse(){
     var sell = num("rSell"), target = num("rTarget"), pack = num("rPack");
     var rate = CHANNELS[state.rChannel].fee;
-    var shipCost = parseFloat(state.rShip) || 0;
-    var ship = state.rBurden === "seller" ? shipCost : 0;
+    var contract = state.rShip === "contract";
+    var shipCost = contract ? 2990 : (parseFloat(state.rShip) || 0);
+    var buyerFee = contract ? 3500 : shipCost;
+    var buyerShip = state.rBurden === "buyer" ? buyerFee : 0;
+    var fee = Math.round(sell * rate);
 
-    var overhead = Math.round(sell * rate) + ship + pack;
-    var maxBuy = sell - overhead - target;
+    function maxFor(t){ return sell + buyerShip - fee - shipCost - pack - t; }
+    var maxBuy = maxFor(target);
 
     var out = $("revOut");
     $("maxBuyVal").textContent = won(maxBuy);
     out.className = "rev-out" + (maxBuy < 0 ? " neg" : "");
     if (maxBuy < 0){
-      var needSell = Math.ceil(((target + pack + ship) / (1 - rate)) / 500) * 500;
-      $("maxBuySub").textContent = "이 조건으로는 " + won(target) + "원을 남길 수 없습니다. 판매가를 " + won(needSell) + "원 이상으로 보거나 목표를 낮추세요.";
+      var needSell = Math.ceil(((target + pack + shipCost - buyerShip) / (1 - rate)) / 500) * 500;
+      $("maxBuySub").textContent = "이 조건으로는 정산 예상액 " + won(target) + "원을 남길 수 없습니다. 판매가를 " + won(needSell) + "원 이상으로 보거나 목표를 낮추세요.";
     } else {
-      $("maxBuySub").textContent = "수수료 " + won(Math.round(sell * rate)) + "원"
-        + (ship > 0 ? " · 배송 " + won(ship) + "원" : "")
+      var diff = buyerShip - shipCost;
+      $("maxBuySub").textContent = "수수료 " + won(fee) + "원"
+        + (diff > 0 ? " · 배송 차익 +" + won(diff) + "원" : (diff < 0 ? " · 배송 " + won(-diff) + "원" : ""))
         + " · 포장 " + won(pack) + "원을 빼고도 " + won(target) + "원이 남는 최대 매입가입니다";
     }
 
     var targets = [1000, 2000, 3000, 5000];
     var html = "";
     targets.forEach(function(t){
-      var v = sell - overhead - t;
+      var v = maxFor(t);
       html += "<tr><td>" + won(t) + "원</td><td class=\"" + (v < 0 ? "neg" : "pos") + "\">"
         + (v < 0 ? "불가" : won(v) + "원") + "</td></tr>";
     });
@@ -790,7 +850,7 @@
   /* ── UI 바인딩 ── */
   function syncChannelUI(){
     var opts = {
-      aladin: ["aladin-courier","aladin-half","cvs-half","general","direct"],
+      aladin: ["aladin-courier","contract","aladin-half","cvs-half","general","direct"],
       danggeun: ["direct","cvs-half","general"],
       bungae: ["cvs-half","general","direct"]
     }[state.channel];
@@ -800,8 +860,7 @@
     opts.forEach(function(key){
       var o = document.createElement("option");
       o.value = key;
-      var suffix = SHIP[key].cost === 0 ? "0원" : SHIP[key].cost.toLocaleString("ko-KR") + "원";
-      o.textContent = SHIP[key].label + " · " + suffix;
+      o.textContent = SHIP[key].label + " · " + SHIP[key].disp;
       sel.appendChild(o);
     });
 
@@ -817,12 +876,13 @@
   }
 
   function syncShipUI(){
-    var s = SHIP[state.ship];
+    var s = shipInfo(state.ship);
     $("shipTip").textContent = s.label;
     $("shipHint").textContent = s.hint;
+    $("courierField").hidden = !s.editable;
 
     var seg = $("burdenSeg");
-    var disabled = s.cost === 0;
+    var disabled = (s.buyerFee === 0 && s.myCost === 0);
     seg.style.opacity = disabled ? ".4" : "1";
     seg.querySelectorAll("button").forEach(function(b){
       b.disabled = disabled;
@@ -844,8 +904,9 @@
 
   $("shipSel").addEventListener("change", function(e){
     state.ship = e.target.value;
-    if (SHIP[state.ship].cost === 0){ state.burden = "buyer"; }
-    else if (SHIP[state.ship].buyerPays){ state.burden = "buyer"; }
+    var s = shipInfo(state.ship);
+    if (s.buyerFee === 0 && s.myCost === 0){ state.burden = "buyer"; }
+    else if (s.buyerPays){ state.burden = "buyer"; }
     else { state.burden = "seller"; }
     syncShipUI();
     renderMain();
@@ -864,6 +925,24 @@
     btn.addEventListener("click", function(){
       setMoney("packCost", btn.dataset.pack);
       document.querySelectorAll("#packChips button").forEach(function(b){
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+      renderMain();
+    });
+  });
+
+  $("courierCost").addEventListener("input", function(){
+    formatMoney(this);
+    document.querySelectorAll("#courierChips button").forEach(function(b){
+      b.setAttribute("aria-pressed", String(Number(b.dataset.cost) === num("courierCost")));
+    });
+    renderMain();
+  });
+
+  document.querySelectorAll("#courierChips button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      setMoney("courierCost", btn.dataset.cost);
+      document.querySelectorAll("#courierChips button").forEach(function(b){
         b.setAttribute("aria-pressed", String(b === btn));
       });
       renderMain();
@@ -927,11 +1006,11 @@
     setMoney("listPrice", 18000);
     setMoney("buyCost", 0);
     setMoney("sellPrice", 12900);
-    setMoney("packCost", 150);
+    setMoney("packCost", 142);
     setMoney("otherCost", 0);
     state.channel = "aladin"; state.ship = "aladin-courier"; state.burden = "buyer";
     document.querySelectorAll("#packChips button").forEach(function(b){
-      b.setAttribute("aria-pressed", String(Number(b.dataset.pack) === 150));
+      b.setAttribute("aria-pressed", String(Number(b.dataset.pack) === 142));
     });
     syncChannelUI();
     renderMain();
